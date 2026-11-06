@@ -1,4 +1,4 @@
-<a href="https://github.com/benweston/ingot-sandbox">
+<a href="https://github.com/ingotadp/ingot-sandbox">
     <img
         src="/assets/banners/main-banner.png"
         alt="A Modern, Highly Modular Hub-and-Spoke Application Delivery Platform (ADP)"
