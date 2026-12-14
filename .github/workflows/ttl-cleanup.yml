@@ -1,0 +1,59 @@
+name: "Ephemeral Sandbox TTL Cleanup"
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview expired sandboxes without deleting"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  reap-expired-sandboxes:
+    name: "Reap Expired Preview Services"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Authenticate to Google Cloud via WIF
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: "projects/76811299324/locations/global/workloadIdentityPools/ingot-github-pool/providers/ingot-github-provider"
+          service_account: "ingot-sandbox-runner@ingotadp-core.iam.gserviceaccount.com"
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@98ddc00a17442e89a24bbf282954a3b65ce6d200 # v2
+
+      - name: Evaluate Sandbox TTLs
+        run: |
+          DRY_RUN="${{ github.event.inputs.dry_run || 'false' }}"
+          NOW_EPOCH=$(date -u +%s)
+          gcloud run services list \
+            --project="ingotadp-core" \
+            --region="europe-west2" \
+            --filter="metadata.labels.spoke=ingot-sandbox AND metadata.labels.environment!=baseline" \
+            --format="value(metadata.name,metadata.creationTimestamp,metadata.labels.ttl-hours)" | while IFS=$'\t' read -r svc created ttl; do
+              [ -z "${svc}" ] && continue
+              CREATED_EPOCH=$(date -d "${created}" +%s)
+              TTL_SECONDS=$(( ${ttl:-24} * 3600 ))
+              AGE_SECONDS=$(( NOW_EPOCH - CREATED_EPOCH ))
+              if [ "${AGE_SECONDS}" -gt "${TTL_SECONDS}" ]; then
+                if [ "${DRY_RUN}" = "true" ]; then
+                  echo "[DRY RUN] Would delete expired preview service: ${svc} (age=${AGE_SECONDS}s > ttl=${TTL_SECONDS}s)"
+                else
+                  echo "Deleting expired preview service: ${svc}"
+                  gcloud run services delete "${svc}" --project="ingotadp-core" --region="europe-west2" --quiet
+                fi
+              fi
+            done
