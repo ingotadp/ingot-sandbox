@@ -16,9 +16,39 @@
 
 <div align="justify">
 
-> Ephemeral preview environments and empirical evaluation testbed for IngotADP.   
+> Ephemeral preview environments and empirical evaluation testbed for [**IngotADP**](https://github.com/ingotadp).   
 
 </div>
+
+## Overview
+
+<div align="justify">
+
+`ingot-sandbox` is the runtime delivery spoke of the IngotADP platform. It provisions isolated, ephemeral Google Cloud Run environments to validate container digests produced by [`ingot-build`](https://github.com/ingotadp/ingot-build). Every deployment authenticates keylessly via Google Cloud Workload Identity Federation (WIF) managed by [`ingot-core`](https://github.com/ingotadp/ingot-core) and passes pre-merge Policy-as-Code enforcement from [`ingot-secure`](https://github.com/ingotadp/ingot-secure).   
+
+</div>
+
+## Repository Structure
+
+```text
+ingot-sandbox/
+├── .github/workflows/          # CI, security gate, deployment, verification, and TTL cleanup pipelines
+├── environments/
+│   └── bootstrap/              # Root Terraform configuration and remote GCS state backend
+└── modules/
+    └── ephemeral-preview/      # Reusable Terraform module for TTL-bounded Cloud Run services
+```
+
+## CI/CD & Governance Workflows
+
+| Workflow | Trigger | Purpose |
+| :--- | :--- | :--- |
+| `lint.yml` | Pull Request | Runs `terraform fmt` and `terraform validate` across `environments/` and `modules/`. |
+| `security-gate.yml` | Pull Request | Invokes the reusable `ingot-secure` gate (OPA/Conftest Rego policies, Trivy IaC scan, and Gitleaks). |
+| `plan.yml` | Pull Request | Generates a speculative Terraform plan against the sandbox remote state backend. |
+| `apply.yml` | Push / Dispatch | Provisions or updates the ephemeral Cloud Run preview service using pinned image digests. |
+| `verify-runtime.yml` | Post-Deploy / Dispatch | Executes live HTTP readiness and endpoint health checks against the active Cloud Run revision. |
+| `ttl-cleanup.yml` | Schedule / Dispatch | Tears down expired sandbox revisions and reclaims ephemeral resources automatically. |
 
 # Licence
 
