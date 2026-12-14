@@ -1,0 +1,38 @@
+name: "Verify Sandbox and Artifact State"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify:
+    name: "Verify Live State, Registry, and Cloud Run"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud via WIF
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: "projects/76811299324/locations/global/workloadIdentityPools/ingot-github-pool/providers/ingot-github-provider"
+          service_account: "ingot-sandbox-runner@ingotadp-core.iam.gserviceaccount.com"
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@98ddc00a17442e89a24bbf282954a3b65ce6d200 # v2
+
+      - name: Verify All Terraform Remote State Prefixes
+        run: gcloud storage ls -r gs://ingotadp-tfstate-europe-west2/
+
+      - name: Verify Artifact Registry Digest (ingot-build)
+        run: |
+          gcloud artifacts docker images list \
+            europe-west2-docker.pkg.dev/ingotadp-core/ingot-artifacts \
+            --include-tags
+
+      - name: Verify Cloud Run Baseline Service & Active Revision (ingot-sandbox)
+        run: |
+          gcloud run services describe ingot-preview-baseline \
+            --project=ingotadp-core \
+            --region=europe-west2 \
+            --format="yaml(metadata.name,metadata.labels,status.url,status.latestReadyRevisionName,status.conditions,spec.template.spec.containers)"
