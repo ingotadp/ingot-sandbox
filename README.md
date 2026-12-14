@@ -10,6 +10,10 @@
 
 # Ingot - Sandbox
 
+[![Deploy](https://github.com/ingotadp/ingot-sandbox/actions/workflows/apply.yml/badge.svg)](https://github.com/ingotadp/ingot-sandbox/actions/workflows/apply.yml)
+[![Security Gate](https://github.com/ingotadp/ingot-sandbox/actions/workflows/security-gate.yml/badge.svg)](https://github.com/ingotadp/ingot-sandbox/actions/workflows/security-gate.yml)
+[![Licence: MIT](https://img.shields.io/badge/Licence-MIT-green.svg)](https://github.com/ingotadp/ingot-sandbox/blob/main/LICENSE)
+
 <div align="justify">
 
 > Ephemeral preview environments and empirical evaluation testbed for IngotADP.   
