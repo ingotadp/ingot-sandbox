@@ -23,6 +23,10 @@ resource "google_cloud_run_v2_service" "preview" {
     containers {
       image = var.container_image
 
+      ports {
+        container_port = 8080
+      }
+
       resources {
         limits = {
           cpu    = "1"
@@ -34,6 +38,16 @@ resource "google_cloud_run_v2_service" "preview" {
       env {
         name  = "INGOT_ENVIRONMENT"
         value = var.environment_name
+      }
+
+      startup_probe {
+        http_get {
+          path = "/healthz"
+          port = 8080
+        }
+        initial_delay_seconds = 1
+        period_seconds        = 3
+        failure_threshold     = 3
       }
     }
   }

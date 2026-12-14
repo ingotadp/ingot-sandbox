@@ -18,7 +18,7 @@ variable "environment_name" {
 variable "container_image" {
   description = "Immutable container image URI to deploy into the ephemeral preview environment."
   type        = string
-  default     = "us-docker.pkg.dev/cloudrun/container/hello"
+  default     = "europe-west2-docker.pkg.dev/ingotadp-core/ingot-artifacts/ingot-ref@sha256:c518686e479533e5a093e6cf4b28999a0caf5418f4fcce8c8ec818830ff17982"
 }
 
 variable "runtime_service_account" {
